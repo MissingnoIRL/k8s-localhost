@@ -1,4 +1,4 @@
-name: CI/CD Local Kind
+name: CI/CD Local Kind with GHCR
 
 on:
   push:
@@ -13,23 +13,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
 
-      - name: Login to Docker Hub
-        uses: docker/login-action@v2
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Login to GHCR
+        run: echo ${{ secrets.GHCR_TOKEN }} | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
 
       - name: Set image tag
         run: echo "IMAGE_TAG=${GITHUB_SHA::7}" >> $GITHUB_ENV
 
       - name: Build image
-        run: docker build -t tonuser/mon-app:${IMAGE_TAG} .
+        run: docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} .
 
-      - name: Push image
-        run: docker push tonuser/mon-app:${IMAGE_TAG}
+      - name: Load image into Kind
+        run: kind load docker-image ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} --name kind
 
       - name: Deploy with Helm
         run: |
-          helm upgrade --install monapp ./chart \
+          helm upgrade --install hellotickets ./chart \
+            --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets \
             --set image.tag=${IMAGE_TAG}
-
