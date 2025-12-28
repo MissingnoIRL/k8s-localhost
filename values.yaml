@@ -1,0 +1,19 @@
+replicaCount: 2
+
+image:
+  repository: hellotickets
+  tag: "1.0.2"
+  pullPolicy: IfNotPresent
+
+service:
+  type: NodePort
+  port: 80
+  targetPort: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: site.local
+  path: /
+  pathType: Prefix
+

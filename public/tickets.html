@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello-Tickets Tickets</title>
+</head>
+<body>
+    <h1>Tickets en cours</h1>
+    <a href="index.html">Retour à la page principale</a>
+    <div id="ticket-list"></div>
+    
+<script>
+  async function loadTickets() {
+    try {
+      const response = await fetch('http://localhost:8888/tickets');
+      const tickets = await response.json();
+
+      const container = document.getElementById('ticket-list');
+      container.innerHTML = '';
+
+      tickets.forEach(ticket => {
+        const div = document.createElement('div');
+        div.className = 'ticket-item';
+        div.innerHTML = `
+          <h3>${ticket.titre}</h3>
+          <p>${ticket.description}</p>
+          <button onclick="deleteTicket(${ticket.id})">🗑️ Supprimer</button>
+        `;
+        container.appendChild(div);
+      });
+    } catch (err) {
+      console.error('Erreur de chargement des tickets :', err);
+    }
+  }
+
+  async function deleteTicket(id) {
+    if (!confirm('Supprimer ce ticket ?')) return;
+
+    try {
+      const response = await fetch(`http://localhost:8888/delete-ticket/${id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        console.error('Erreur suppression :', response.status, text);
+        alert('Erreur lors de la suppression du ticket');
+        return;
+      }
+
+      alert('✅ Ticket supprimé avec succès');
+      // 👉 redirection vers la page d'accueil
+      window.location.href = 'tickets.html'; // ou '/index.html' selon ta conf nginx
+
+    } catch (err) {
+      console.error('Erreur réseau :', err);
+      alert('Erreur réseau lors de la suppression du ticket');
+    }
+  }
+
+  loadTickets();
+</script>
+  <p>alpha v1.0.7</p>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello Tickets</title>
+</head>
+<body>
+    <h1>Ouverture du ticket</h1>
+    <form id="ticketForm">
+        <label>Titre</label>
+        <input type="text" name="title"></input>
+        <br>
+        <label>Description</label>
+        <input type="text" name="comment"></input>
+        <br>
+        <button type="submit">Envoyer</button>
+    </form>
+    <br>
+    <br>
+    <a href="tickets.html">Cliquez ICI pour voir vos tickets en cours</a>
+<script>
+  document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); // anti comportement classique
+
+    const title = e.target.title.value.trim();
+    const comment = e.target.comment.value.trim();
+
+    try {
+      const response = await fetch('http://localhost:8888/save-ticket', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title, comment })
+      });
+
+      console.log('Status /save-ticket =', response.status);
+
+      if (!response.ok) {
+        const text = await response.text();
+        console.error('Réponse non OK de /save-ticket :', response.status, text);
+        alert('Erreur lors de la création du ticket (status ' + response.status + ')');
+        return;
+      }
+
+      console.log('✅ Ticket créé, redirection vers /tickets.html');
+      window.location.href = '/tickets.html';
+    } catch (err) {
+      console.error('Erreur lors de la creation du ticket :', err);
+      alert('Erreur réseau lors de la création du ticket');
+    }
+  });
+</script>
+
+  <p>alpha v1.0.8</p>
+</body>
+</html>

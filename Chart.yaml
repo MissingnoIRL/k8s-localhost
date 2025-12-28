@@ -1,0 +1,6 @@
+apiVersion: v2
+name: my-site
+description: Nginx serving a custom HTML page
+type: application
+version: 0.1.0
+appVersion: "1.25"

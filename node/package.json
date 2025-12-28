@@ -1,0 +1,17 @@
+{
+  "name": "hellotickets-api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "pg": "^8.13.0",
+    "amqplib": "^0.10.3",
+    "nodemailer": "^6.9.15",
+    "memcached": "^2.2.2"
+  }
+}

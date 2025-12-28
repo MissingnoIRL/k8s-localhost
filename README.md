@@ -1,2 +1,0 @@
-# hellotickets
-Customized ticketing tool
