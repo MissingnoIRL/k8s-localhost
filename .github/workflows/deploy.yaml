@@ -40,33 +40,35 @@ jobs:
         run: |
           kind load docker-image ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:$env:IMAGE_TAG --name kind
 
-      - name: Deploy with Helm
-        shell: powershell
-        run: |
-          helm upgrade --install hellotickets ./ `
-            --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets `
-            --set image.tag=$env:IMAGE_TAG
-
-      - name: Debug Helm rendering
+      - name: Debug Helm rendering (always)
         shell: bash
         run: |
           set -euxo pipefail
-
-          echo "=== Helm version ==="
-          helm version
-
-          echo "=== Chart files ==="
-          ls -la
-          ls -la templates || true
-
-          echo "=== Helm lint ==="
           helm lint ./
-
-          echo "=== Render chart (helm template) ==="
           helm template hellotickets ./ --debug > rendered.yaml
 
-          echo "=== Show Deployment rendered ==="
+          echo "=== Deployment rendered ==="
           awk 'BEGIN{p=0} /^kind: Deployment/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
 
-          echo "=== Show Ingress rendered ==="
+          echo "=== Ingress rendered ==="
           awk 'BEGIN{p=0} /^kind: Ingress/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
+
+      - name: Deploy (capture exit code)
+        id: deploy
+        shell: bash
+        run: |
+          set +e
+          helm upgrade --install hellotickets ./ \
+            --set ingress.host="hellotickets-${GITHUB_RUN_ID}.local"
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Fail if deploy failed
+        shell: bash
+        run: |
+          if [ "${{ steps.deploy.outputs.rc }}" != "0" ]; then
+            echo "❌ Helm deploy failed"
+            exit 1
+          fi
+
