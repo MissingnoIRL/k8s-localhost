@@ -47,3 +47,26 @@ jobs:
             --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets `
             --set image.tag=$env:IMAGE_TAG
 
+      - name: Debug Helm rendering
+        shell: bash
+        run: |
+          set -euxo pipefail
+
+          echo "=== Helm version ==="
+          helm version
+
+          echo "=== Chart files ==="
+          ls -la
+          ls -la templates || true
+
+          echo "=== Helm lint ==="
+          helm lint ./
+
+          echo "=== Render chart (helm template) ==="
+          helm template hellotickets ./ --debug > rendered.yaml
+
+          echo "=== Show Deployment rendered ==="
+          awk 'BEGIN{p=0} /^kind: Deployment/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
+
+          echo "=== Show Ingress rendered ==="
+          awk 'BEGIN{p=0} /^kind: Ingress/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
