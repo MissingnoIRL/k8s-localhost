@@ -17,11 +17,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
 
-      - name: Login to GHCR 
-        shell: pwsh 
-        run: | 
-          $token = "${{ secrets.GHCR_TOKEN }}" 
-          $user = "${{ secrets.GHCR_USERNAME }}" 
+      - name: Login to GHCR
+        shell: powershell
+        run: |
+          $token = "${{ secrets.GHCR_TOKEN }}"
+          $user = "${{ secrets.GHCR_USERNAME }}"
           docker login ghcr.io -u $user --password $token
 
       - name: Set image tag
