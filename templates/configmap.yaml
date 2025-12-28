@@ -4,4 +4,4 @@ metadata:
   name: {{ .Release.Name }}-html
 data:
   index.html: |-
-{{ .Values.html.index | default "" | indent 4 }}
+{{ .Files.Get "public/index.html" | indent 4 }}
