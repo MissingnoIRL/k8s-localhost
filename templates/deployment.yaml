@@ -11,8 +11,6 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
-spec:
-  template:
     spec:
       containers:
         - name: nginx
@@ -24,7 +22,6 @@ spec:
               mountPath: /usr/share/nginx/html/index.html
               subPath: index.html
               readOnly: true
-
       volumes:
         - name: html
           configMap:
