@@ -43,7 +43,7 @@ jobs:
       - name: Deploy with Helm
         shell: powershell
         run: |
-          helm upgrade --install hellotickets ./chart `
+          helm upgrade --install hellotickets ./hellotickets `
             --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets `
             --set image.tag=$env:IMAGE_TAG
 
