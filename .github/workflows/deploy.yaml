@@ -33,6 +33,18 @@ jobs:
         run: |
           docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} .
 
+      - name: Create (or reuse) Kind cluster
+        shell: bash
+        run: |
+          set -euxo pipefail
+          if kind get clusters | grep -qx "kind"; then
+            echo "Kind cluster 'kind' already exists"
+          else
+            kind create cluster --name kind --config kind-config.yaml
+          fi
+          kubectl config use-context kind-kind
+          kubectl get nodes -o wide
+          
       - name: Load image into Kind
         shell: bash
         run: |
