@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-push-deploy:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
@@ -18,57 +18,30 @@ jobs:
         uses: actions/checkout@v3
 
       - name: Login to GHCR
-        shell: powershell
+        shell: bash
         run: |
-          $token = "${{ secrets.GHCR_TOKEN }}"
-          $user = "${{ secrets.GHCR_USERNAME }}"
-          docker login ghcr.io -u $user --password $token
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
 
       - name: Set image tag
-        shell: powershell
+        shell: bash
         run: |
-          $tag = $env:GITHUB_SHA.Substring(0,7)
-          "IMAGE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          TAG="${GITHUB_SHA::7}"
+          echo "IMAGE_TAG=$TAG" >> $GITHUB_ENV
 
       - name: Build image
-        shell: powershell
+        shell: bash
         run: |
-          docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:$env:IMAGE_TAG .
+          docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} .
 
       - name: Load image into Kind
-        shell: powershell
-        run: |
-          kind load docker-image ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:$env:IMAGE_TAG --name kind
-
-      - name: Debug Helm rendering (always)
         shell: bash
         run: |
-          set -euxo pipefail
-          helm lint ./
-          helm template hellotickets ./ --debug > rendered.yaml
+          kind load docker-image ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} --name kind
 
-          echo "=== Deployment rendered ==="
-          awk 'BEGIN{p=0} /^kind: Deployment/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
-
-          echo "=== Ingress rendered ==="
-          awk 'BEGIN{p=0} /^kind: Ingress/{p=1} p{print} /^---$/{if(p){exit}}' rendered.yaml || true
-
-      - name: Deploy (capture exit code)
-        id: deploy
+      - name: Deploy with Helm
         shell: bash
         run: |
-          set +e
           helm upgrade --install hellotickets ./ \
+            --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets \
+            --set image.tag=${IMAGE_TAG} \
             --set ingress.host="hellotickets-${GITHUB_RUN_ID}.local"
-          rc=$?
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          exit 0
-
-      - name: Fail if deploy failed
-        shell: bash
-        run: |
-          if [ "${{ steps.deploy.outputs.rc }}" != "0" ]; then
-            echo "❌ Helm deploy failed"
-            exit 1
-          fi
-
