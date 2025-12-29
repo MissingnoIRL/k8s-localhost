@@ -1,4 +1,4 @@
-name: CI/CD Local Kind with GHCR
+name: CI/CD to Kubernetes Cluster
 
 on:
   push:
@@ -7,11 +7,7 @@ on:
 
 jobs:
   build-push-deploy:
-    runs-on: self-hosted
-
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
@@ -22,42 +18,29 @@ jobs:
         uses: actions/checkout@v3
 
       - name: Login to GHCR
-        shell: bash
         run: |
           echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
 
       - name: Set image tag
-        shell: bash
         run: |
           TAG="${GITHUB_SHA::7}"
           echo "IMAGE_TAG=$TAG" >> $GITHUB_ENV
 
       - name: Build image
-        shell: bash
         run: |
           docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} .
 
-      - name: Create (or reuse) Kind cluster
-        shell: bash
+      - name: Push image
         run: |
-          set -euxo pipefail
-          if kind get clusters | grep -qx "kind"; then
-            echo "Kind cluster 'kind' already exists"
-          else
-            kind create cluster --name kind --config kind-config.yaml
-          fi
-          kubectl config use-context kind-kind
-          kubectl get nodes -o wide
-          
-      - name: Load image into Kind
-        shell: bash
+          docker push ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG}
+
+      - name: Configure kubectl
         run: |
-          kind load docker-image ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} --name kind
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG }}" > ~/.kube/config
 
       - name: Deploy with Helm
-        shell: bash
         run: |
           helm upgrade --install hellotickets ./ \
             --set image.repository=ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets \
-            --set image.tag=${IMAGE_TAG} \
-            --set ingress.host="hellotickets-${GITHUB_RUN_ID}.local"
+            --set image.tag=${IMAGE_TAG}
