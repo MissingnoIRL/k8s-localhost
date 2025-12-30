@@ -1,34 +1,40 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}
+  name: hellotickets
+  labels:
+    app: hellotickets
 spec:
-  replicas: {{ .Values.replicaCount }}
+  replicas: 2
   selector:
     matchLabels:
-      app: {{ .Release.Name }}
+      app: hellotickets
   template:
     metadata:
       labels:
-        app: {{ .Release.Name }}
+        app: hellotickets
     spec:
-      imagePullSecrets:
-        {{- with .Values.image.pullSecrets }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
       containers:
         - name: nginx
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          image: ghcr.io/missingnoirl/hellotickets:ba3a660
           ports:
             - containerPort: 80
           volumeMounts:
             - name: html
-              mountPath: /usr/share/nginx/html/
-              readOnly: true
+              mountPath: /usr/share/nginx/html
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
       volumes:
         - name: html
           configMap:
-            name: {{ .Release.Name }}-html
-
-
+            name: hellotickets-html
