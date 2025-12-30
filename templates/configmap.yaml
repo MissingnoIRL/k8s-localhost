@@ -3,5 +3,5 @@ kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}-html
 data:
-  index.html: |-
-{{ .Files.Get "public/index.html" | indent 4 }}
+{{ (.Files.Glob "public/*").AsConfig | indent 2 }}
+
