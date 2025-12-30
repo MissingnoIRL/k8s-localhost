@@ -1,9 +1,10 @@
 replicaCount: 2
 
 image:
-  repository: hellotickets
-  tag: "1.0.2"
-  pullPolicy: Always
+  repository: ghcr.io/missingnoirl/hellotickets
+  tag: "c00c0f5"
+  pullSecrets:
+    - name: ghcr-secret
 
 service:
   type: NodePort
