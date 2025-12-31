@@ -70,12 +70,12 @@ jobs:
           JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           kubectl -n ci logs job/$JOB --all-containers=true || true
 
-      - name: Cleanup job
-        if: always()
-        shell: bash
-        run: |
-          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          kubectl -n ci delete job/$JOB --ignore-not-found=true
+      # - name: Cleanup job
+      #   if: always()
+      #   shell: bash
+      #   run: |
+      #     JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      #     kubectl -n ci delete job/$JOB --ignore-not-found=true
 
       - name: Deploy with Helm
         run: |
