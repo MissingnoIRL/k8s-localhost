@@ -1,0 +1,72 @@
+name: Build & Push (Kaniko)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  kaniko:
+    runs-on: [self-hosted, local, k8s, kaniko]
+
+    steps:
+      - name: Build & Push image with Kaniko
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE="ghcr.io/missingnoirl/hellotickets:${GITHUB_SHA}"
+
+          echo "Building image: $IMAGE"
+
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: ${JOB}
+            namespace: ci
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                - name: kaniko
+                  image: gcr.io/kaniko-project/executor:latest
+                  args:
+                    - "--context=git://github.com/MissingnoIRL/hellotickets.git#refs/heads/main"
+                    - "--dockerfile=Dockerfile"
+                    - "--destination=${IMAGE}"
+                    - "--snapshotMode=redo"
+                  volumeMounts:
+                    - name: docker-config
+                      mountPath: /kaniko/.docker
+                volumes:
+                  - name: docker-config
+                    secret:
+                      secretName: ghcr-cred
+                      items:
+                        - key: .dockerconfigjson
+                          path: config.json
+          EOF
+
+      - name: Wait for build
+        shell: bash
+        run: |
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci wait --for=condition=complete job/$JOB --timeout=30m
+
+      - name: Logs
+        if: always()
+        shell: bash
+        run: |
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci logs job/$JOB --all-containers=true || true
+
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci delete job/$JOB --ignore-not-found=true
