@@ -7,38 +7,75 @@ on:
 
 jobs:
   build-push-deploy:
-    runs-on: self-hosted
+    runs-on: [self-hosted, local, k8s, kaniko]
 
     permissions:
       contents: read
       packages: write
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Login to GHCR
-        run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
-
       - name: Set image tag
         run: |
-          TAG="${GITHUB_SHA::7}"
-          echo "IMAGE_TAG=$TAG" >> $GITHUB_ENV
+          echo "IMAGE_TAG=${GITHUB_SHA::7}" >> $GITHUB_ENV
 
-      - name: Build image
+      - name: Build image with Kaniko
+        shell: bash
         run: |
-          docker build -t ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG} .
+          set -e
 
-      - name: Push image
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE="ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG}"
+
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: ${JOB}
+            namespace: ci
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                - name: kaniko
+                  image: gcr.io/kaniko-project/executor:latest
+                  args:
+                    - "--context=git://github.com/${{ github.repository }}.git#refs/heads/main"
+                    - "--dockerfile=Dockerfile"
+                    - "--destination=${IMAGE}"
+                    - "--snapshotMode=redo"
+                  volumeMounts:
+                    - name: docker-config
+                      mountPath: /kaniko/.docker
+                volumes:
+                  - name: docker-config
+                    secret:
+                      secretName: ghcr-cred
+                      items:
+                        - key: .dockerconfigjson
+                          path: config.json
+          EOF
+
+      - name: Wait for Kaniko job
+        shell: bash
         run: |
-          docker push ghcr.io/${{ secrets.GHCR_USERNAME }}/hellotickets:${IMAGE_TAG}
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci wait --for=condition=complete job/$JOB --timeout=30m
 
-      - name: Configure kubectl 
-        run: | 
-          mkdir -p ~/.kube 
-          sudo cp /etc/kubernetes/admin.conf ~/.kube/config 
-          sudo chown $USER:$USER ~/.kube/config
+      - name: Show Kaniko logs
+        if: always()
+        shell: bash
+        run: |
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci logs job/$JOB --all-containers=true || true
+
+      - name: Cleanup job
+        if: always()
+        shell: bash
+        run: |
+          JOB="kaniko-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          kubectl -n ci delete job/$JOB --ignore-not-found=true
 
       - name: Deploy with Helm
         run: |
