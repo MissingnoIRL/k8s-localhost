@@ -11,7 +11,7 @@ jobs:
 
     defaults:
       run:
-        shell: powershell
+        shell: bash
 
     steps:
     - name: Checkout repository
@@ -19,24 +19,21 @@ jobs:
 
     - name: Debug token length
       run: |
-        $len = ("${{ secrets.DOCKERHUB_TOKEN }}").Length
-        Write-Host "Token length = $len"
+        echo "Token length = ${#DOCKERHUB_TOKEN}"
 
     - name: Login to Docker Hub
       run: |
-        $token = "${{ secrets.DOCKERHUB_TOKEN }}"
-        $username = "${{ secrets.DOCKERHUB_USERNAME }}"
-        $token | docker login -u $username --password-stdin
+        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
     - name: Build and push Docker image
       run: |
-        docker buildx build `
-          --platform linux/amd64 `
-          --tag "$($env:DOCKERHUB_USERNAME)/hellotickets:latest" `
+        docker buildx build \
+          --platform linux/amd64 \
+          --tag "$DOCKERHUB_USERNAME/hellotickets:latest" \
           --push .
 
     - name: Deploy with Helm
       run: |
-        helm upgrade --install hellotickets ./helm `
-          --set image.repository="$($env:DOCKERHUB_USERNAME)/hellotickets" `
+        helm upgrade --install hellotickets ./helm \
+          --set image.repository="$DOCKERHUB_USERNAME/hellotickets" \
           --set image.tag="latest"
