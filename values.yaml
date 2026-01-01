@@ -1,10 +1,12 @@
 replicaCount: 2
 
 image:
-  repository: ghcr.io/missingnoirl/hellotickets
-  tag: "c00c0f5"
-  pullSecrets:
-    - name: ghcr-secret
+  repository: fcheng502/hellotickets
+  tag: "latest"
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: regcred
 
 service:
   type: NodePort
@@ -14,7 +16,8 @@ service:
 ingress:
   enabled: true
   className: nginx
-  host: site.local
-  path: /
-  pathType: Prefix
-
+  hosts:
+    - host: site.local
+      paths:
+        - path: /
+          pathType: Prefix
