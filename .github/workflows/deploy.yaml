@@ -9,6 +9,10 @@ jobs:
   build-and-deploy:
     runs-on: self-hosted
 
+    defaults:
+      run:
+        shell: powershell
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
@@ -16,19 +20,21 @@ jobs:
     # --- LOGIN TO DOCKER HUB ---
     - name: Login to Docker Hub
       run: |
-        echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+        $token = "${{ secrets.DOCKERHUB_TOKEN }}"
+        $username = "${{ secrets.DOCKERHUB_USERNAME }}"
+        $token | docker login -u $username --password-stdin
 
     # --- BUILD & PUSH IMAGE WITH LOCAL BUILDX ---
     - name: Build and push Docker image using local Buildx
       run: |
-        docker buildx build \
-          --platform linux/amd64 \
-          --tag ${{ secrets.DOCKERHUB_USERNAME }}/hellotickets:latest \
+        docker buildx build `
+          --platform linux/amd64 `
+          --tag "${{ secrets.DOCKERHUB_USERNAME }}/hellotickets:latest" `
           --push .
 
     # --- DEPLOY WITH HELM (LOCAL) ---
     - name: Deploy with Helm
       run: |
-        helm upgrade --install hellotickets ./helm \
-          --set image.repository=${{ secrets.DOCKERHUB_USERNAME }}/hellotickets \
-          --set image.tag=latest
+        helm upgrade --install hellotickets ./helm `
+          --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/hellotickets" `
+          --set image.tag="latest"
