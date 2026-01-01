@@ -11,36 +11,29 @@ jobs:
 
     defaults:
       run:
-        shell: powershell
+        shell: bash
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Debug token characters
+    - name: Debug token length
       run: |
-        $token = "${{ secrets.DOCKERHUB_TOKEN }}"
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
-        for ($i = 0; $i -lt $bytes.Length; $i++) {
-            $hex = "{0:X2}" -f $bytes[$i]
-            Write-Host "Index $i = 0x$hex"
-        }
+        echo "Token length = ${#DOCKERHUB_TOKEN}"
 
-    - name: Login to Docker Hub
+    - name: Login to Docker Hub (Bash, solution StackOverflow)
       run: |
-        $token = "${{ secrets.DOCKERHUB_TOKEN }}"
-        $username = "${{ secrets.DOCKERHUB_USERNAME }}"
-        $token | docker login -u $username --password-stdin
+        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
     - name: Build and push Docker image
       run: |
-        docker buildx build `
-          --platform linux/amd64 `
-          --tag "$($env:DOCKERHUB_USERNAME)/hellotickets:latest" `
+        docker buildx build \
+          --platform linux/amd64 \
+          --tag "$DOCKERHUB_USERNAME/hellotickets:latest" \
           --push .
 
     - name: Deploy with Helm
       run: |
-        helm upgrade --install hellotickets ./helm `
-          --set image.repository="$($env:DOCKERHUB_USERNAME)/hellotickets" `
+        helm upgrade --install hellotickets ./helm \
+          --set image.repository="$DOCKERHUB_USERNAME/hellotickets" \
           --set image.tag="latest"
