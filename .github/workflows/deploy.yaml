@@ -6,20 +6,20 @@ on:
       - main
 
 jobs:
-  build-and-deploy:
-    runs-on: [self-hosted, windows]
 
+  build-image:
+    name: Build & Push Docker Image
+    runs-on: [self-hosted, docker]   # Runner u-dck-01
     defaults:
       run:
-        shell: "wsl.exe bash --noprofile --norc -eo pipefail {0}"
+        shell: "bash"
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
 
     - name: Debug token length
-      run: |
-        echo "Token length = ${#DOCKERHUB_TOKEN}"
+      run: echo "Token length = ${#DOCKERHUB_TOKEN}"
 
     - name: Login to Docker Hub
       run: |
@@ -31,6 +31,18 @@ jobs:
           --platform linux/amd64 \
           --tag "$DOCKERHUB_USERNAME/hellotickets:latest" \
           --push .
+
+  deploy:
+    name: Deploy to Kubernetes
+    runs-on: [self-hosted, k8s]      # Runner u-k8s-wrk01
+    needs: build-image               # Attend la fin du build
+    defaults:
+      run:
+        shell: "bash"
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
 
     - name: Deploy with Helm
       run: |
