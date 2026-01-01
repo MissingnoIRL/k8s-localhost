@@ -11,7 +11,7 @@ jobs:
 
     defaults:
       run:
-        shell: wsl-bash {0}
+        shell: "wsl.exe bash --noprofile --norc -eo pipefail {0}"
 
     steps:
     - name: Checkout repository
@@ -21,7 +21,7 @@ jobs:
       run: |
         echo "Token length = ${#DOCKERHUB_TOKEN}"
 
-    - name: Login to Docker Hub (Bash, solution StackOverflow)
+    - name: Login to Docker Hub
       run: |
         echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
