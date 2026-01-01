@@ -17,6 +17,11 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Debug token length
+      run: |
+        $len = ("${{ secrets.DOCKERHUB_TOKEN }}").Length
+        Write-Host "Token length = $len"
+
     - name: Login to Docker Hub
       run: |
         $token = "${{ secrets.DOCKERHUB_TOKEN }}"
