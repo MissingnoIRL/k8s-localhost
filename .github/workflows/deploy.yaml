@@ -17,10 +17,14 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Debug token length
+    - name: Debug token characters
       run: |
-        $len = ("${{secrets.DOCKERHUB_TOKEN}}").Length
-        Write-Host "Token length = $len"
+        $token = "${{ secrets.DOCKERHUB_TOKEN }}"
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
+        for ($i = 0; $i -lt $bytes.Length; $i++) {
+            $hex = "{0:X2}" -f $bytes[$i]
+            Write-Host "Index $i = 0x$hex"
+        }
 
     - name: Login to Docker Hub
       run: |
