@@ -53,6 +53,6 @@ jobs:
 
     - name: Deploy with Helm
       run: |
-        helm upgrade --install hellotickets ./helm \
+        helm upgrade --install hellotickets . \
           --set image.repository="$DOCKERHUB_USERNAME/hellotickets" \
           --set image.tag="latest"
