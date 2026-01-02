@@ -5,7 +5,7 @@ metadata:
 spec:
   type: {{ .Values.service.type }}
   selector:
-    app: {{ include "hellotickets.name" . }}
+    app: {{ .Release.Name }}
   ports:
     - name: http
       port: {{ .Values.service.port }}
