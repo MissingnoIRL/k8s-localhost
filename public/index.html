@@ -1,28 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hello Tickets</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <h1>Ouverture du ticket</h1>
-    <form id="ticketForm">
-        <label>Titre</label>
-        <input type="text" name="title"></input>
-        <br>
-        <label>Description</label>
-        <input type="text" name="comment"></input>
-        <br>
-        <button type="submit">Envoyer</button>
-    </form>
-    <br>
-    <a>coucou</a>
-    <br>
-    <a href="tickets.html">Cliquez ICI pour voir vos tickets en cours</a>
+
+<header>
+    <img src="logo.png" alt="Logo">
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="tickets.html">Tickets</a>
+        <a href="statistiques.html">Statistiques</a>
+    </nav>
+</header>
+
+<h1>Ouverture du ticket</h1>
+
+<form id="ticketForm">
+    <label for="title">Titre</label>
+    <input type="text" id="title" name="title">
+
+    <label for="comment">Description</label>
+    <input type="text" id="comment" name="comment">
+
+    <button type="submit">Envoyer</button>
+</form>
+
+<a class="link-home" href="tickets.html">Voir vos tickets en cours</a>
+
+<footer>
+    alpha v1.0.9
+</footer>
+
 <script>
   document.getElementById('ticketForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); // anti comportement classique
+    e.preventDefault();
 
     const title = e.target.title.value.trim();
     const comment = e.target.comment.value.trim();
@@ -34,24 +50,17 @@
         body: JSON.stringify({ title, comment })
       });
 
-      console.log('Status /save-ticket =', response.status);
-
       if (!response.ok) {
-        const text = await response.text();
-        console.error('Réponse non OK de /save-ticket :', response.status, text);
-        alert('Erreur lors de la création du ticket (status ' + response.status + ')');
+        alert('Erreur lors de la création du ticket');
         return;
       }
 
-      console.log('✅ Ticket créé, redirection vers /tickets.html');
-      window.location.href = '/tickets.html';
+      window.location.href = 'tickets.html';
     } catch (err) {
-      console.error('Erreur lors de la creation du ticket :', err);
-      alert('Erreur réseau lors de la création du ticket');
+      alert('Erreur réseau');
     }
   });
 </script>
 
-  <p>alpha v1.0.8</p>
 </body>
 </html>

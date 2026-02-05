@@ -1,15 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hello-Tickets Tickets</title>
+    <title>Hello Tickets — Tickets en cours</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <h1>Tickets en cours</h1>
-    <a href="index.html">Retour à la page principale</a>
-    <div id="ticket-list"></div>
-    
+
+<header>
+    <img src="logo.png" alt="Logo">
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="tickets.html">Tickets</a>
+        <a href="statistiques.html">Statistiques</a>
+    </nav>
+</header>
+
+<h1>Tickets en cours</h1>
+
+<a class="link-home" href="index.html">Retour à la page principale</a>
+
+<div id="ticket-list"></div>
+
+<footer>
+    alpha v1.0.9
+</footer>
+
 <script>
   async function loadTickets() {
     try {
@@ -30,7 +48,7 @@
         container.appendChild(div);
       });
     } catch (err) {
-      console.error('Erreur de chargement des tickets :', err);
+      alert('Erreur de chargement des tickets');
     }
   }
 
@@ -43,24 +61,18 @@
       });
 
       if (!response.ok) {
-        const text = await response.text();
-        console.error('Erreur suppression :', response.status, text);
-        alert('Erreur lors de la suppression du ticket');
+        alert('Erreur lors de la suppression');
         return;
       }
 
-      alert('✅ Ticket supprimé avec succès');
-      // 👉 redirection vers la page d'accueil
-      window.location.href = 'tickets.html'; // ou '/index.html' selon ta conf nginx
-
+      window.location.href = 'tickets.html';
     } catch (err) {
-      console.error('Erreur réseau :', err);
-      alert('Erreur réseau lors de la suppression du ticket');
+      alert('Erreur réseau');
     }
   }
 
   loadTickets();
 </script>
-  <p>alpha v1.0.8</p>
+
 </body>
 </html>
